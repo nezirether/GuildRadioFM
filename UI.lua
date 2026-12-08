@@ -989,7 +989,7 @@ function R:UpdateProgress()
     self:UpdateSignatureChrome()
     if self.miniFrame and self.miniFrame:IsShown() then
         local m = self.miniFrame
-        m.barFill:SetWidth(math.max(0.01, d > 0 and (m:GetWidth()-24) * e / d or 0))
+        m.barFill:SetWidth(math.max(0.01, d > 0 and m.track:GetWidth() * math.min(1, math.max(0, e / d)) or 0))
         m.elapsed:SetText(Fmt(e))
         m.duration:SetText(d>0 and Fmt(d) or "")
     end
@@ -1916,16 +1916,16 @@ function R:ApplySkinArt()
     end
     local m = self.miniFrame
     if m then
-        m.banner:SetTexture(WHITE)
+        m.banner:SetTexture(art.banner or WHITE)
         m.banner:SetTexCoord(0,1,0,1)
-        m.banner:SetVertexColor(0.035,0.025,0.02,1)
+        m.banner:SetVertexColor(1,1,1,1)
         local hasEmblem = Renderer:PaintEmblem(m.emblemBinding)
         local x = hasEmblem and 60 or 16
         m.eyebrow:ClearAllPoints()
-        m.eyebrow:SetPoint("TOPLEFT", x, -40)
+        m.eyebrow:SetPoint("TOPLEFT", x, -35)
         m.eyebrow:SetPoint("RIGHT", m.prev, "LEFT", -6, 0)
         m.title:ClearAllPoints()
-        m.title:SetPoint("TOPLEFT", x, -13)
+        m.title:SetPoint("TOPLEFT", x, -10)
         m.title:SetPoint("RIGHT", m.prev, "LEFT", -6, 0)
     end
     for _, card in ipairs(SKINNED.cards or {}) do Renderer:PaintEmblem(card.emblemBinding) end
@@ -1940,8 +1940,9 @@ function R:ApplySkin(quiet)
     for k, c in pairs(C) do
         local src = s.palette[k]
         if src then c[1], c[2], c[3], c[4] = src[1], src[2], src[3], src[4] or 1 end
-        if k=="text" then c[1],c[2],c[3]=0.98,0.96,0.91 end
-        if k=="dim" or k=="faint" then c[1],c[2],c[3]=0.80,0.80,0.78 end
+        if k=="dim" or k=="faint" then
+            for i=1,3 do c[i]=math.max(0.60,c[i]) end
+        end
     end
     for _, e in ipairs(SKINNED.tex) do
         local c = C[e[2]]
@@ -2142,7 +2143,7 @@ function R:CreateMiniWindow()
         m.dim:SetVertexColor(0, 0, 0, 0.6)
     end
     Outline(m, C.line)
-    m.trim = Trim(m, 12, 2, nil, "miniBorder")
+    m.trim = Trim(m, 18, 5, nil, "miniBorder")
     m.icon = m:CreateTexture(nil, "ARTWORK", nil, 3)
     m.emblemBinding = Renderer:BindEmblem(m, m.icon, "mini")
     m.play = IconButton(m, "play", 14, function() if R.db.isPlaying then R:Stop() else R:Play() end end, nil, 26)
@@ -2161,6 +2162,9 @@ function R:CreateMiniWindow()
     m.next.icon:SetSize(19,19)
     for _,button in ipairs({m.play,m.prev,m.next,m.open,m.close}) do
         button.skinSurface.role = "miniControl"
+        button.skinSurface.fallback = Fill(button, C.raised, 0.92)
+        Outline(button, C.line, 0.9)
+        button:Paint(false)
     end
     m.next:SetPoint("RIGHT", -48, 6)
     m.play:SetPoint("RIGHT", m.next, "LEFT", -8, 0)
@@ -2173,14 +2177,21 @@ function R:CreateMiniWindow()
     m.title:SetPoint("TOPLEFT", 50, -23)
     m.title:SetPoint("RIGHT", m.prev, "LEFT", -6, 0)
     m.eyebrow:SetPoint("RIGHT", m.prev, "LEFT", -6, 0)
-    m.barFill = Tex(m, "OVERLAY", C.acc)
-    m.barFill:SetPoint("BOTTOMLEFT", 12, 8)
-    m.barFill:SetHeight(5)
+    m.track = CreateFrame("Frame", nil, m)
+    m.track:SetPoint("BOTTOMLEFT", 14, 9)
+    m.track:SetPoint("BOTTOMRIGHT", -58, 9)
+    m.track:SetHeight(6)
+    Fill(m.track, C.raised)
+    Outline(m.track, C.line, 0.9)
+    Renderer:Bind(m.track, "progressTrack", nil, "OVERLAY")
+    m.barFill = Tex(m.track, "ARTWORK", C.acc)
+    m.barFill:SetPoint("TOPLEFT")
+    m.barFill:SetHeight(6)
     m.elapsed=Text(m,13,C.dim)
-    m.elapsed:SetPoint("BOTTOMLEFT",12,16)
+    m.elapsed:SetPoint("BOTTOMLEFT",m.track,"TOPLEFT",0,3)
     m.duration=Text(m,13,C.dim,BODY_FONT,"RIGHT")
-    m.duration:SetPoint("BOTTOMRIGHT",-58,16)
-    local miniProgress = CreateFrame("Frame", nil, m)
+    m.duration:SetPoint("BOTTOMRIGHT",m.track,"TOPRIGHT",0,3)
+    local miniProgress = CreateFrame("Frame", nil, m.track)
     miniProgress:SetFrameLevel(m:GetFrameLevel())
     miniProgress:SetAllPoints(m.barFill)
     Renderer:Bind(miniProgress, "progressFill", m.barFill, "OVERLAY")
