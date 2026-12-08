@@ -565,6 +565,7 @@ function R:CreateMainWindow()
         b.tabFill = Fill(b, C.raised)
         b.face = KitTex(b, "BACKGROUND", "tab")
         b.face:SetAllPoints()
+        Outline(b, C.line, 0.85)
         b.skinSurface = BindSurface(b, "tab", b.face, "BACKGROUND", 1)
         b.label = Text(b, 18, C.dim, BODY_FONT, "CENTER")
         b.label:SetText(label)
@@ -602,7 +603,8 @@ function R:CreateMainWindow()
         local p = CreateFrame("Frame", nil, f)
         p:SetPoint("TOPLEFT", 216, -168)
         p:SetPoint("BOTTOMRIGHT", -24, 92)
-        Fill(p,{0.025,0.025,0.03,0.94})
+        Fill(p,C.surface,0.96)
+        Trim(p, 14, 3, nil, "panel")
         p:Hide()
         f.pages[t[1]] = p
     end
@@ -725,7 +727,7 @@ function R:PaintTab(b)
     local on = self.db and self.db.tab == b.key
     local c = on and skin.tab or skin.tabOff
     if b.tabFill then b.tabFill:SetVertexColor(c[1],c[2],c[3],1) end
-    local lift = (b.hover and not on) and 0.06 or 0
+    local lift = (b.hover and not on) and 0.12 or 0.035
     b.face:SetVertexColor(math.min(1, c[1] + lift), math.min(1, c[2] + lift), math.min(1, c[3] + lift), 1)
     b.selected = on
     PaintSurface(b, b.hover)
@@ -2581,9 +2583,9 @@ function R:BuildSignatureChrome(f)
     footer.fill:SetPoint("TOPLEFT");footer.fill:SetPoint("BOTTOMLEFT")
     Renderer:Bind(footer.progress,"progressTrack",nil,"OVERLAY")
     footer.elapsed=Text(footer,10,C.dim)
-    footer.elapsed:SetPoint("BOTTOMLEFT",footer.progress,"TOPLEFT",0,4)
+    footer.elapsed:SetPoint("BOTTOMLEFT",footer.progress,"TOPLEFT",0,3)
     footer.duration=Text(footer,10,C.dim,BODY_FONT,"RIGHT")
-    footer.duration:SetPoint("BOTTOMRIGHT",footer.progress,"TOPRIGHT",0,4)
+    footer.duration:SetPoint("BOTTOMRIGHT",footer.progress,"TOPRIGHT",0,3)
 end
 
 function R:UpdateSignatureChrome()
